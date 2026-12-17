@@ -31,7 +31,9 @@ def test_do_with_nested_call_keeps_inner_return_value(tmp_path: Path) -> None:
 
     result = [
         line.strip()
-        for line in jack_path.with_suffix(".vm").read_text(encoding="utf-8").splitlines()
+        for line in jack_path.with_suffix(".vm")
+        .read_text(encoding="utf-8")
+        .splitlines()
         if line.strip()
     ]
     expected = [
