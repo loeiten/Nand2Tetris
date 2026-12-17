@@ -64,7 +64,7 @@ class Memory {
     var int prevAddress;
     var int curAddress;
     var int nextAddress;
-    var int size;
+    var int blockSize;
     var int carvedOutStartAddress;
 
     // Initialization
@@ -72,11 +72,11 @@ class Memory {
     let prevAddress = -1;  // At the very start we do not have a previous address
     let curAddress = heapBase;
     let nextAddress = heap[0];
-    let size = heap[1];
+    let blockSize = heap[1];
 
     // NOTE: The condition will be true if
     //       size == requestedBlockSize
-    while(size < (requestedBlockSize - 1)){
+    while(blockSize < (requestedBlockSize - 1)){
       if (nextAddress = -1){
         // We are on the terminating end of the list, throw an error
         do Sys.error(137);
@@ -85,10 +85,10 @@ class Memory {
       let prevAddress = curAddress;  // Store the previous address
       let curAddress = nextAddress;  // Update the current address
       let nextAddress = Memory.peek(curAddress);  // Look for the next address
-      let size = Memory.peek(curAddress + 1);
+      let blockSize = Memory.peek(curAddress + 1);
     }
 
-    if(size = requestedBlockSize){
+    if(blockSize = requestedBlockSize){
       // The whole block is consumed
       let carvedOutStartAddress = curAddress;
 
@@ -98,12 +98,12 @@ class Memory {
       // Only part of block is consumed, we must update size
       // Carve out from the end of the current heapBase block
       // NOTE: We add 2 to account for the overhead containing the next address and size of the current block
-      let carvedOutStartAddress = (curAddress + 2) + size - requestedBlockSize;
+      let carvedOutStartAddress = (curAddress + 2) + blockSize - requestedBlockSize;
       // Set the size
       do Memory.poke(carvedOutStartAddress + 1, size);
 
       // Update the available size in the non-carved out block
-      do Memory.poke(curAddress + 1, size - requestedBlockSize);
+      do Memory.poke(curAddress + 1, blockSize - requestedBlockSize);
     }
 
     // The carved out block will not have a next address, so we terminate the list with a -1
