@@ -90,7 +90,6 @@ class CompilationEngine:
                 "subroutine_name": str,
                 "return_type": str,
                 "assign_to": str,
-                "do_statement": bool,
                 "current_statement": List[str],
                 "expression_list_count": List[int],
                 "xml_indent": int,
@@ -102,7 +101,6 @@ class CompilationEngine:
             "subroutine_name": "",
             "return_type": "",
             "assign_to": "",
-            "do_statement": False,
             "current_statement": list(),
             "expression_list_count": list(),
             "xml_indent": 0,
@@ -875,17 +873,10 @@ class CompilationEngine:
             expression_list_count += 1
 
         self._vm_writer.write_call(name=call_name, n_args=expression_list_count)
-        # If the called function was a void function, we need to dump the
-        # returned value
-        # We know whether it was a void function or not to see if we are
-        # currently calling do
-        if self._context_details["do_statement"]:
-            self._vm_writer.write_pop(segment="TEMP", index=0)
 
     def compile_do(self) -> None:
         """Compile a `do` statement."""
         self._open_grammar("doStatement")
-        self._context_details["do_statement"] = True
 
         # do
         self._write_token(self.token["type"], self.token["token"])  # type: ignore
@@ -893,13 +884,15 @@ class CompilationEngine:
         assert self._jack_tokenizer.has_more_tokens()
         self._advance()
         self._write_subroutine_call()
+        # A do statement discards the return value of its outer call only;
+        # calls nested in its argument list keep theirs on the stack
+        self._vm_writer.write_pop(segment="TEMP", index=0)
 
         # The ; symbol
         assert self._jack_tokenizer.has_more_tokens()
         self._advance()
         self._write_token(self.token["type"], self.token["token"])  # type: ignore
 
-        self._context_details["do_statement"] = False
         self._close_grammar("doStatement")
 
     def compile_return(self) -> None:
